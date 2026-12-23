@@ -4,7 +4,7 @@ SPEC_VERSION = 'network 10.4.57 + site-manager 1.0.0'
 UNTESTED = True
 # Response keys never returned (passphrases, shared secrets, keys, passwords, tokens). Voucher codes are removed in generated_shape.py.
 DROP_FIELDS = ('passphrase', 'psk', 'sharedkey', 'pw', 'pin', 'presharedkey', 'secret', 'sharedsecret', 'password', 'privatekey', 'apikey', 'token', 'wpakey', 'authkey')
-DROP_PATTERN = r'pass(word|phrase)|secret|pre[-_ ]?shared|shared[-_ ]?key|private[-_ ]?key|psk|api[-_ ]?key|(access|refresh|auth|bearer)[-_ ]?(token|key)|^(pw|pin)$|certificate|openvpn_?conf'
+DROP_PATTERN = r'pass(word|phrase)|secret|pre[-_ ]?shared|shared[-_ ]?key|private[-_ ]?key|psk|api[-_ ]?key|(access|refresh|auth|bearer)[-_ ]?(token|key)|^(pw|pin)$|^certificate$|openvpn_?conf'
 # What a changing tool does and whether it can be undone.
 EFFECTS = {'unifi_create_acl_rule': 'Adds a firewall ACL rule to the site; it takes effect on the network at once and can block or allow traffic. '
                           'Undo by deleting the rule (the delete tool needs its id from the answer).',
