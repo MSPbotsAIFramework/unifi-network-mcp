@@ -93,7 +93,7 @@ class GatewayTokenMiddleware:
             _gateway_creds_var.reset(ctx_token)
 
 
-def create_mcp_server(settings: Settings) -> FastMCP:
+def create_mcp_server(settings: Settings, check_grant: Callable[[str], bool] | None = None) -> FastMCP:
     """Build the FastMCP server instance and register all UniFi Network tools."""
     # DNS-rebinding protection is a browser-oriented safeguard that rejects
     # non-localhost Host headers with 421. Disable it so the server works
@@ -135,5 +135,16 @@ def create_mcp_server(settings: Settings) -> FastMCP:
     devices.register(mcp, client_factory)
     clients.register(mcp, client_factory)
     alerts.register(mcp, client_factory)
+
+    # Spec-generated tools: every one (reads included) is off by default and only registered
+    # when the server supplies check_grant (explicit-grant gate).
+    from .generated_client import GeneratedClient
+    from .tools import generated
+
+    def generated_factory() -> GeneratedClient | None:
+        client = client_factory()
+        return None if client is None else GeneratedClient(client)
+
+    generated.register(mcp, generated_factory, check_grant=check_grant)
 
     return mcp
