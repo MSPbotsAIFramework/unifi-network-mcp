@@ -102,7 +102,7 @@ class GeneratedClient:
             raise UniFiError(status, msg)
         if strict_write:  # only a clear answer confirms a change
             if status == 204:
-                return {"no_content": True}
+                return None
             if not resp.content or not resp.content.strip():
                 raise _unknown(status, "empty answer")
             try:

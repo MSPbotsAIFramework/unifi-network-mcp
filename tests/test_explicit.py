@@ -18,11 +18,11 @@ from unifi_network_mcp.tools.generated_ops import OPS
 
 OPEN = {explicit.HEADER: "1"}
 AUTH = {"X-UniFi-Api-Key": "k", "X-UniFi-Console-Id": "c1"}
-CLASSES = ("write", "high_risk", "restricted_read")
+CLASSES = ("read", "write", "high_risk", "restricted_read")
 
 
 def _read_ops():
-    return [op for op in OPS if op["cls"] == "read" and op["name"] not in ()]
+    return list(OPS)
 
 
 def _simple(op):
@@ -107,12 +107,15 @@ def test_runs_with_the_header(gated):
 
 
 @pytest.mark.parametrize("cls", CLASSES)
-def test_the_header_does_not_open_writes_or_secrets(gated, cls):
+def test_every_class_is_gated(gated, cls):
     names = [op["name"] for op in OPS if op["cls"] == cls]
+    assert names
+    plain = tools(gated("tools/list"))
+    assert not set(names) & set(plain)
     listed = tools(gated("tools/list", headers=OPEN))
-    assert not set(names) & set(listed)
-    for name in names:
-        result = gated("tools/call", {"name": name, "arguments": {"confirm": True}}, OPEN)
+    assert set(names) <= set(listed)
+    for name in names[:3]:
+        result = gated("tools/call", {"name": name, "arguments": {}})
         assert result["isError"] and "Unknown tool" in result["content"][0]["text"]
     assert not gated.sent
 

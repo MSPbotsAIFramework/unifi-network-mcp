@@ -3,8 +3,8 @@ SPEC_VERSION = 'network 10.4.57 + site-manager 1.0.0'
 # No live vendor account has called these tools yet; their descriptions say so. Set to False once they have been tested.
 UNTESTED = True
 # Response keys never returned (passphrases, shared secrets, keys, passwords, tokens). Voucher codes are removed in generated_shape.py.
-DROP_FIELDS = ('passphrase', 'psk', 'presharedkey', 'secret', 'sharedsecret', 'password', 'privatekey', 'apikey', 'token', 'wpakey', 'authkey')
-DROP_PATTERN = r'pass(word|phrase)|secret|pre_?shared|private_?key|psk|api_?key|(access|refresh|auth)_?(token|key)'
+DROP_FIELDS = ('passphrase', 'psk', 'sharedkey', 'pw', 'pin', 'presharedkey', 'secret', 'sharedsecret', 'password', 'privatekey', 'apikey', 'token', 'wpakey', 'authkey')
+DROP_PATTERN = r'pass(word|phrase)|secret|pre[-_ ]?shared|shared[-_ ]?key|private[-_ ]?key|psk|api[-_ ]?key|(access|refresh|auth|bearer)[-_ ]?(token|key)|^(pw|pin)$|certificate|openvpn_?conf'
 # What a changing tool does and whether it can be undone.
 EFFECTS = {'unifi_create_acl_rule': 'Adds a firewall ACL rule to the site; it takes effect on the network at once and can block or allow traffic. '
                           'Undo by deleting the rule (the delete tool needs its id from the answer).',
@@ -899,7 +899,7 @@ OPS = [{'name': 'unifi_get_countries',
  {'name': 'unifi_update_dns_policy',
   'method': 'PUT',
   'path': '/proxy/network/integration/v1/sites/{siteId}/dns/policies/{dnsPolicyId}',
-  'cls': 'write',
+  'cls': 'high_risk',
   'summary': 'Update DNS Policy. Update an existing DNS policy on a site.',
   'params': [{'py': 'dns_policy_id',
               'wire': 'dnsPolicyId',
@@ -1545,7 +1545,7 @@ OPS = [{'name': 'unifi_get_countries',
               'item': None,
               'enum': None,
               'csv': False,
-              'desc': ''}],
+              'desc': 'Force the deletion. The API spec does not say what it overrides; leave unset unless the normal delete was refused and the user asked to force it.'}],
   'body': None,
   'oid': 'deleteNetwork'},
  {'name': 'unifi_get_network_details',
@@ -1998,7 +1998,7 @@ OPS = [{'name': 'unifi_get_countries',
  {'name': 'unifi_update_traffic_matching_list',
   'method': 'PUT',
   'path': '/proxy/network/integration/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}',
-  'cls': 'write',
+  'cls': 'high_risk',
   'summary': 'Update Traffic Matching List. Update an exist traffic matching list on a site.',
   'params': [{'py': 'traffic_matching_list_id',
               'wire': 'trafficMatchingListId',
@@ -2246,7 +2246,7 @@ OPS = [{'name': 'unifi_get_countries',
               'item': None,
               'enum': None,
               'csv': False,
-              'desc': ''}],
+              'desc': 'Force the deletion. The API spec does not say what it overrides; leave unset unless the normal delete was refused and the user asked to force it.'}],
   'body': None,
   'oid': 'deleteWifiBroadcast'},
  {'name': 'unifi_get_wifi_broadcast_details',
@@ -2538,3 +2538,5 @@ OPS = [{'name': 'unifi_get_countries',
   'params': [],
   'body': None,
   'oid': 'whoami'}]
+# The client reports an unclear answer to a change as an unknown result.
+WRITE_KWARGS = {"strict_write": True}

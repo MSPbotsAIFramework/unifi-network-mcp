@@ -56,8 +56,8 @@ async def test_no_confirm_parameter_and_effects_described():
         assert "[not yet tested with a live account]" in t.description, name
 
 
-def test_served_is_read_only_and_no_proxy_tools():
-    assert G.SERVED == ("read",)
+def test_served_is_all_classes_and_no_proxy_tools():
+    assert G.SERVED == ALL
     assert not [o for o in OPS if o["name"].startswith("unifi_connector_")]
     assert G.UNTESTED is True
 
@@ -185,7 +185,12 @@ async def test_paging_notes(monkeypatch):
     rows = [{"id": str(i), "name": f"n{i}"} for i in range(60)]
     _serve(monkeypatch, lambda r: httpx.Response(200, json={"data": rows, "offset": 0, "limit": 60, "count": 60, "totalCount": 200}, request=r))
     out = await _call("unifi_get_firewall_zones")
-    assert "offset=60" in out["paging"] and "smaller limit" in out["paging"]
+    assert "offset=50" in out["paging"] and "offset=60" not in out["paging"]
+    assert "offset=50" in out["data"][-1]["_truncated"] or "limit=50 or less" in out["data"][-1]["_truncated"]
+    big = [{"id": str(i)} for i in range(200)]
+    _serve(monkeypatch, lambda r: httpx.Response(200, json={"data": big, "nextToken": "TOK"}, request=r))
+    out = await _call("unifi_site_manager_list_devices")
+    assert "next_token=TOK" not in out["paging"]
     _serve(monkeypatch, lambda r: httpx.Response(200, json={"data": [{"id": "h"}], "nextToken": "abc"}, request=r))
     out = await _call("unifi_list_hosts_5f93d4")
     assert "next_token=abc" in out["paging"]

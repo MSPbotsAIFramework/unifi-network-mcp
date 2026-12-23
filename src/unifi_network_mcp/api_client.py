@@ -88,6 +88,18 @@ class UniFiError(Exception):
         return error_envelope(code, self.message, retryable)
 
 
+class UniFiWriteError(UniFiError):
+    """A change whose outcome is not known; the envelope says so and is never retryable."""
+
+    def to_envelope(self) -> str:
+        return error_envelope(
+            "upstream_error",
+            f"Result unknown: {self.message} The change may already have been carried out. "
+            "Check in UniFi first; do not run it again before that.",
+            False,
+        )
+
+
 class UniFiClient:
     """Async httpx client wrapping Ubiquiti's Network Integration API via
     the connector (cloud proxy) path.
@@ -115,7 +127,32 @@ class UniFiClient:
         return await self._request("GET", path, params=params)
 
     async def post(self, path: str, json_body: Any = None) -> Any:
-        return await self._request("POST", path, json_body=json_body)
+        """A change: sent once, redirects not followed, an unclear answer is reported as unknown."""
+        url = f"{self._base_url}{path}"
+        headers = {"X-API-Key": self._api_key, "Accept": "application/json"}
+        if json_body is not None:
+            headers["Content-Type"] = "application/json"
+        try:
+            resp = await _get_http_client().request(
+                "POST", url, headers=headers, json=json_body, follow_redirects=False
+            )
+        except httpx.HTTPError as e:
+            raise UniFiWriteError(0, f"UniFi did not answer ({type(e).__name__}).") from e
+        status = resp.status_code
+        if status == 429:
+            raise UniFiError(429, "Not carried out: UniFi is rate limiting. Wait a moment, then send it again.")
+        if status >= 500 or status == 408 or 300 <= status < 400:
+            raise UniFiWriteError(status, f"UniFi answered HTTP {status}.")
+        if status >= 400:
+            raise UniFiError(status, self._extract_error(resp)[:300])
+        if status == 204:
+            return {"ok": True}
+        if not resp.content or not resp.content.strip():
+            raise UniFiWriteError(status, f"UniFi answered HTTP {status} with an empty body.")
+        try:
+            return resp.json()
+        except ValueError:
+            raise UniFiWriteError(status, f"UniFi answered HTTP {status} with a body that is not JSON.") from None
 
     async def list_hosts(self) -> Any:
         """The Site Manager `GET /v1/hosts` call — always against
