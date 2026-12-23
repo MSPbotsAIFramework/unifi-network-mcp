@@ -5,6 +5,7 @@ list_tools(), and the error-code mapping is tested directly against
 UniFiError, independent of any real HTTP request.
 """
 
+import inspect
 import json
 
 import pytest
@@ -41,7 +42,7 @@ async def test_tools_list_snapshot():
         required = set(tool.inputSchema.get("required", []))
         assert required == expected_required, f"{name}: required={required}"
 
-        description = tool.description or ""
+        description = inspect.cleandoc(tool.description or "")
         assert len(description) <= 500, f"{name}: description too long ({len(description)})"
         first_line = description.strip().splitlines()[0] if description.strip() else ""
         assert len(first_line) <= 100, f"{name}: first line too long: {first_line!r}"
