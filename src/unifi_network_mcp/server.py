@@ -139,12 +139,12 @@ def create_mcp_server(settings: Settings, check_grant: Callable[[str], bool] | N
     # Spec-generated tools: every one (reads included) is off by default and only registered
     # when the server supplies check_grant (explicit-grant gate).
     from .generated_client import GeneratedClient
-    from .tools import generated
+    from .tools import generated, generated_shape
 
     def generated_factory() -> GeneratedClient | None:
         client = client_factory()
         return None if client is None else GeneratedClient(client)
 
-    generated.register(mcp, generated_factory, check_grant=check_grant)
+    generated.register(mcp, generated_factory, check_grant=check_grant, guard=generated_shape.guard, shape=generated_shape.shape)
 
     return mcp

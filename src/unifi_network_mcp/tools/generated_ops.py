@@ -1,5 +1,74 @@
 """Generated from the vendor OpenAPI spec by t725 gen_tools.py. Do not edit by hand."""
 SPEC_VERSION = 'network 10.4.57 + site-manager 1.0.0'
+# No live vendor account has called these tools yet; their descriptions say so. Set to False once they have been tested.
+UNTESTED = True
+# Response keys never returned (passphrases, shared secrets, keys, passwords, tokens). Voucher codes are removed in generated_shape.py.
+DROP_FIELDS = ('passphrase', 'psk', 'presharedkey', 'secret', 'sharedsecret', 'password', 'privatekey', 'apikey', 'token', 'wpakey', 'authkey')
+DROP_PATTERN = r'pass(word|phrase)|secret|pre_?shared|private_?key|psk|api_?key|(access|refresh|auth)_?(token|key)'
+# What a changing tool does and whether it can be undone.
+EFFECTS = {'unifi_create_acl_rule': 'Adds a firewall ACL rule to the site; it takes effect on the network at once and can block or allow traffic. '
+                          'Undo by deleting the rule (the delete tool needs its id from the answer).',
+ 'unifi_update_acl_rule_ordering': 'Replaces the evaluation order of ALL ACL rules of the site with the given list; send every rule id. '
+                                   'Rules left out are not evaluated in the order you expect. Undo by sending the previous order (read it '
+                                   'first).',
+ 'unifi_delete_acl_rule': 'Permanently deletes one ACL rule; it cannot be restored, only created again from its old settings (read it '
+                          'first).',
+ 'unifi_update_acl_rule': 'Replaces ALL settings of one ACL rule with the body (full replacement, not a merge). Read the rule first; undo '
+                          'by sending the old settings.',
+ 'unifi_execute_connected_client_action': 'Runs an action on one connected client (for example block or unblock, authorize or unauthorize '
+                                          'a guest). It affects that client at once. Most actions can be reversed by the opposite action.',
+ 'unifi_adopt_device': 'Adopts a pending device into the site; the device is reconfigured and managed by this console. It can be undone by '
+                       'removing the device, which resets it.',
+ 'unifi_remove_device': 'Removes (un-adopts) a device from the site; the device is reset and goes offline for the network until adopted '
+                        'again. Settings on the device are lost.',
+ 'unifi_execute_adopted_device_action': 'Runs an action on one adopted device (for example restart). A restart interrupts everything the '
+                                        'device serves for a few minutes and cannot be cancelled.',
+ 'unifi_execute_port_action': 'Runs an action on one port of a device (for example power-cycle). Whatever is connected to the port loses '
+                              'link or power briefly.',
+ 'unifi_create_dns_policy': 'Adds a DNS policy record to the site; clients start using it at once. Undo by deleting it.',
+ 'unifi_delete_dns_policy': 'Permanently deletes one DNS policy; it cannot be restored, only created again.',
+ 'unifi_update_dns_policy': 'Replaces ALL settings of one DNS policy with the body (full replacement). Read it first; undo by sending the '
+                            'old settings.',
+ 'unifi_create_firewall_policy': 'Adds a firewall policy; it takes effect at once and can open or block traffic between zones. Undo by '
+                                 'deleting it.',
+ 'unifi_update_firewall_policy_ordering': 'Replaces the evaluation order of the firewall policies between the given source and destination '
+                                          'zones; send every policy id. Undo by sending the previous order (read it first).',
+ 'unifi_delete_firewall_policy': 'Permanently deletes one firewall policy; the traffic it handled follows the remaining policies. It '
+                                 'cannot be restored, only created again.',
+ 'unifi_patch_firewall_policy': 'Changes only the fields sent of one firewall policy (partial update); effective at once. Undo by sending '
+                                'the old values (read it first).',
+ 'unifi_update_firewall_policy': 'Replaces ALL settings of one firewall policy with the body (full replacement). Read it first; undo by '
+                                 'sending the old settings.',
+ 'unifi_create_firewall_zone': 'Adds a custom firewall zone to the site. Undo by deleting it while no policy uses it.',
+ 'unifi_delete_firewall_zone': 'Permanently deletes one custom firewall zone; its networks and policies are affected. It cannot be '
+                               'restored, only created again.',
+ 'unifi_update_firewall_zone': 'Replaces the settings of one firewall zone with the body (full replacement), including which networks '
+                               'belong to it, which changes the traffic rules those networks follow. Read it first; undo by sending the '
+                               'old settings.',
+ 'unifi_delete_vouchers': 'Permanently deletes every Hotspot voucher that matches the filter (an unspecific filter removes many); unused '
+                          'vouchers stop working and deleted ones cannot be restored. The filter may not use the voucher code. Test the '
+                          'same filter with the list tool first.',
+ 'unifi_create_vouchers': 'Generates Hotspot vouchers. The voucher codes are not returned by this server; read them in the UniFi console. '
+                          'Undo by deleting the vouchers.',
+ 'unifi_delete_voucher': 'Permanently deletes one Hotspot voucher; it cannot be restored.',
+ 'unifi_create_network': 'Creates a network (VLAN, DHCP and so on) on the site. A wrong setting can break connectivity of devices placed '
+                         'on it. Undo by deleting the network.',
+ 'unifi_delete_network': 'Permanently deletes one network; clients and devices on it lose connectivity. It cannot be restored, only '
+                         'created again; the references tool lists what uses it.',
+ 'unifi_update_network': 'Replaces ALL settings of one network with the body (full replacement). A wrong setting can cut off the clients '
+                         'on it, possibly including this console path. Read it first; undo by sending the old settings.',
+ 'unifi_create_traffic_matching_list': 'Adds a traffic matching list (ports or IP addresses) used by firewall policies. Undo by deleting '
+                                       'it.',
+ 'unifi_delete_traffic_matching_list': 'Permanently deletes one traffic matching list; policies that use it are affected. It cannot be '
+                                       'restored, only created again.',
+ 'unifi_update_traffic_matching_list': 'Replaces ALL entries of one traffic matching list with the body (full replacement); policies that '
+                                       'use it change behaviour at once. Read it first; undo by sending the old entries.',
+ 'unifi_create_wifi_broadcast': 'Creates a WiFi network (SSID) on the site; it is broadcast by the site access points at once. Undo by '
+                                'deleting it.',
+ 'unifi_delete_wifi_broadcast': 'Permanently deletes one WiFi network; its clients are disconnected. It cannot be restored, only created '
+                                'again (the passphrase is not readable through this server).',
+ 'unifi_update_wifi_broadcast': 'Replaces ALL settings of one WiFi network with the body (full replacement), including security. Clients '
+                                'may be disconnected. Read it first; undo by sending the old settings.'}
 OPS = [{'name': 'unifi_get_countries',
   'method': 'GET',
   'path': '/proxy/network/integration/v1/countries',
@@ -1258,7 +1327,8 @@ OPS = [{'name': 'unifi_get_countries',
               'csv': False,
               'desc': ''}],
   'body': None,
-  'oid': 'deleteVouchers'},
+  'oid': 'deleteVouchers',
+  'g': True},
  {'name': 'unifi_get_vouchers',
   'method': 'GET',
   'path': '/proxy/network/integration/v1/sites/{siteId}/hotspot/vouchers',
@@ -1304,7 +1374,8 @@ OPS = [{'name': 'unifi_get_countries',
               'csv': False,
               'desc': ''}],
   'body': None,
-  'oid': 'getVouchers'},
+  'oid': 'getVouchers',
+  'g': True},
  {'name': 'unifi_create_vouchers',
   'method': 'POST',
   'path': '/proxy/network/integration/v1/sites/{siteId}/hotspot/vouchers',
@@ -1324,7 +1395,8 @@ OPS = [{'name': 'unifi_get_countries',
            'desc': 'JSON object with fields: authorizedGuestLimit, count, dataUsageLimitMBytes, name*, rxRateLimitKbps, timeLimitMinutes*, '
                    'txRateLimitKbps (* = required)',
            'ct': 'application/json'},
-  'oid': 'createVouchers'},
+  'oid': 'createVouchers',
+  'g': True},
  {'name': 'unifi_delete_voucher',
   'method': 'DELETE',
   'path': '/proxy/network/integration/v1/sites/{siteId}/hotspot/vouchers/{voucherId}',
@@ -1349,7 +1421,8 @@ OPS = [{'name': 'unifi_get_countries',
               'csv': False,
               'desc': ''}],
   'body': None,
-  'oid': 'deleteVoucher'},
+  'oid': 'deleteVoucher',
+  'g': True},
  {'name': 'unifi_get_voucher',
   'method': 'GET',
   'path': '/proxy/network/integration/v1/sites/{siteId}/hotspot/vouchers/{voucherId}',
@@ -1374,7 +1447,8 @@ OPS = [{'name': 'unifi_get_countries',
               'csv': False,
               'desc': ''}],
   'body': None,
-  'oid': 'getVoucher'},
+  'oid': 'getVoucher',
+  'g': True},
  {'name': 'unifi_get_networks_overview_page',
   'method': 'GET',
   'path': '/proxy/network/integration/v1/sites/{siteId}/networks',
@@ -2231,151 +2305,6 @@ OPS = [{'name': 'unifi_get_countries',
                    'securityConfiguration*, type*, uapsdEnabled* (* = required)',
            'ct': 'application/json'},
   'oid': 'updateWifiBroadcast'},
- {'name': 'unifi_connector_delete',
-  'method': 'DELETE',
-  'path': '/v1/connector/consoles/{id}{path}',
-  'cls': 'high_risk',
-  'summary': 'Connector - DELETE. Forward DELETE requests to UniFi applications using RESTful HTTP methods. <br/><br/>**Request Flow**: '
-             'The request is proxied through `api.ui.com` cloud endpoint to the remote console at `http://127.0.0.1/proxy/[path]` with '
-             'DELETE method. <br/><br/>**Requirements**: <br/>- Console firmware version must >= 5.0.3<br/>- For non-organization API '
-             'keys: Limited to…',
-  'params': [{'py': 'id',
-              'wire': 'id',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'csv': False,
-              'desc': 'Host ID to proxy the request to'},
-             {'py': 'path',
-              'wire': 'path',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'slash': True,
-              'csv': False,
-              'desc': 'API path to proxy'}],
-  'body': None,
-  'oid': 'ConnectorDelete'},
- {'name': 'unifi_connector_get',
-  'method': 'GET',
-  'path': '/v1/connector/consoles/{id}{path}',
-  'cls': 'restricted_read',
-  'summary': 'Connector - GET. Forward GET requests to UniFi applications using RESTful HTTP methods. <br/><br/>**Request Flow**: The '
-             'request is proxied through `api.ui.com` cloud endpoint to the remote console at `http://127.0.0.1/proxy/[path]` with GET '
-             'method. <br/><br/>**Requirements**: <br/>- Console firmware version must >= 5.0.3<br/>- For non-organization API keys: '
-             'Limited to API k…',
-  'params': [{'py': 'id',
-              'wire': 'id',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'csv': False,
-              'desc': 'Host ID to proxy the request to'},
-             {'py': 'path',
-              'wire': 'path',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'slash': True,
-              'csv': False,
-              'desc': 'API path to proxy'}],
-  'body': None,
-  'oid': 'ConnectorGet'},
- {'name': 'unifi_connector_patch',
-  'method': 'PATCH',
-  'path': '/v1/connector/consoles/{id}{path}',
-  'cls': 'high_risk',
-  'summary': 'Connector - PATCH. Forward PATCH requests to UniFi applications using RESTful HTTP methods. <br/><br/>**Request Flow**: The '
-             'request is proxied through `api.ui.com` cloud endpoint to the remote console at `http://127.0.0.1/proxy/[path]` with PATCH '
-             'method. <br/><br/>**Requirements**: <br/>- Console firmware version must >= 5.0.3<br/>- For non-organization API keys: '
-             'Limited to A…',
-  'params': [{'py': 'id',
-              'wire': 'id',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'csv': False,
-              'desc': 'Host ID to proxy the request to'},
-             {'py': 'path',
-              'wire': 'path',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'slash': True,
-              'csv': False,
-              'desc': 'API path to proxy'}],
-  'body': {'kind': 'json', 'req': False, 'desc': 'JSON request body', 'ct': 'application/json'},
-  'oid': 'ConnectorPatch'},
- {'name': 'unifi_connector_post',
-  'method': 'POST',
-  'path': '/v1/connector/consoles/{id}{path}',
-  'cls': 'high_risk',
-  'summary': 'Connector - POST. Forward POST requests to UniFi applications using RESTful HTTP methods. <br/><br/>**Request Flow**: The '
-             'request is proxied through `api.ui.com` cloud endpoint to the remote console at `http://127.0.0.1/proxy/[path]` with POST '
-             'method. <br/><br/>**Requirements**: <br/>- Console firmware version must >= 5.0.3<br/>- For non-organization API keys: '
-             'Limited to API…',
-  'params': [{'py': 'id',
-              'wire': 'id',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'csv': False,
-              'desc': 'Host ID to proxy the request to'},
-             {'py': 'path',
-              'wire': 'path',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'slash': True,
-              'csv': False,
-              'desc': 'API path to proxy'}],
-  'body': {'kind': 'json', 'req': False, 'desc': 'JSON request body', 'ct': 'application/json'},
-  'oid': 'ConnectorPost'},
- {'name': 'unifi_connector_put',
-  'method': 'PUT',
-  'path': '/v1/connector/consoles/{id}{path}',
-  'cls': 'high_risk',
-  'summary': 'Connector - PUT. Forward PUT requests to UniFi applications using RESTful HTTP methods. <br/><br/>**Request Flow**: The '
-             'request is proxied through `api.ui.com` cloud endpoint to the remote console at `http://127.0.0.1/proxy/[path]` with PUT '
-             'method. <br/><br/>**Requirements**: <br/>- Console firmware version must >= 5.0.3<br/>- For non-organization API keys: '
-             'Limited to API k…',
-  'params': [{'py': 'id',
-              'wire': 'id',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'csv': False,
-              'desc': 'Host ID to proxy the request to'},
-             {'py': 'path',
-              'wire': 'path',
-              'loc': 'path',
-              'req': True,
-              'type': 'string',
-              'item': None,
-              'enum': None,
-              'slash': True,
-              'csv': False,
-              'desc': 'API path to proxy'}],
-  'body': {'kind': 'json', 'req': False, 'desc': 'JSON request body', 'ct': 'application/json'},
-  'oid': 'ConnectorPut'},
  {'name': 'unifi_site_manager_list_devices',
   'method': 'GET',
   'path': '/v1/devices',
